@@ -1,0 +1,5 @@
+.DS_Store
+.build_cache/
+build/
+dist/*/
+*.xcuserstate
