@@ -270,6 +270,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let loginItem = LoginItemManager()
     private var timer: Timer?
     private var lastResult: QuotaReadResult = .missing("Not loaded yet.")
+    private var lastCheckedAt: Date?
     private let loginItemEnabledKey = "loginItemEnabled"
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -327,6 +328,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func refresh() {
         lastResult = reader.loadLatest()
+        lastCheckedAt = Date()
         switch lastResult {
         case .snapshot(let snapshot):
             statusItem.button?.title = snapshot.title
@@ -364,12 +366,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if let observed = snapshot.observedAt {
                 menu.addItem(disabled("Updated: \(format(date: observed))"))
             }
+            if let checked = lastCheckedAt {
+                menu.addItem(disabled("Checked: \(format(date: checked))"))
+            }
             menu.addItem(disabled("Source: \(URL(fileURLWithPath: snapshot.sourcePath).lastPathComponent)"))
 
         case .missing(let message):
             menu.addItem(disabled("Codex quota"))
             menu.addItem(.separator())
             menu.addItem(disabled(message))
+            if let checked = lastCheckedAt {
+                menu.addItem(disabled("Checked: \(format(date: checked))"))
+            }
         }
 
         menu.addItem(.separator())
@@ -407,6 +415,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         if let secondary = snapshot.secondary {
             parts.append("7d \(Int(secondary.remainingPercent.rounded()))% left")
+        }
+        if let checked = lastCheckedAt {
+            parts.append("checked \(format(date: checked))")
         }
         return parts.joined(separator: " / ")
     }
