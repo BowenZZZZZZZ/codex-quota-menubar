@@ -9,6 +9,17 @@ struct LimitWindow {
     var remainingPercent: Double {
         max(0, min(100, 100 - usedPercent))
     }
+
+    func effectiveUsedPercent(now: Date = Date()) -> Double {
+        guard let resetsAt, resetsAt <= now else {
+            return max(0, min(100, usedPercent))
+        }
+        return 0
+    }
+
+    func effectiveRemainingPercent(now: Date = Date()) -> Double {
+        100 - effectiveUsedPercent(now: now)
+    }
 }
 
 struct QuotaSnapshot {
@@ -22,7 +33,7 @@ struct QuotaSnapshot {
 
     var title: String {
         guard let primary else { return "Codex --" }
-        return "Codex \(Int(primary.remainingPercent.rounded()))%"
+        return "Codex \(Int(primary.effectiveRemainingPercent().rounded()))%"
     }
 }
 
@@ -411,10 +422,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func tooltip(for snapshot: QuotaSnapshot) -> String {
         var parts: [String] = []
         if let primary = snapshot.primary {
-            parts.append("5h \(Int(primary.remainingPercent.rounded()))% left")
+            parts.append("5h \(Int(primary.effectiveRemainingPercent().rounded()))% left")
         }
         if let secondary = snapshot.secondary {
-            parts.append("7d \(Int(secondary.remainingPercent.rounded()))% left")
+            parts.append("7d \(Int(secondary.effectiveRemainingPercent().rounded()))% left")
         }
         if let checked = lastCheckedAt {
             parts.append("checked \(format(date: checked))")
@@ -423,8 +434,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func format(window: LimitWindow) -> String {
-        let used = Int(window.usedPercent.rounded())
-        let remaining = Int(window.remainingPercent.rounded())
+        let used = Int(window.effectiveUsedPercent().rounded())
+        let remaining = Int(window.effectiveRemainingPercent().rounded())
         var text = "\(used)% used / \(remaining)% left"
         if let reset = window.resetsAt {
             text += ", reset in \(relative(reset))"
@@ -458,7 +469,7 @@ func renderOnce(_ result: QuotaReadResult) -> String {
     case .snapshot(let snapshot):
         var lines = [snapshot.title]
         if let primary = snapshot.primary {
-            lines.append("5h: \(Int(primary.usedPercent.rounded()))% used / \(Int(primary.remainingPercent.rounded()))% left")
+            lines.append("5h: \(Int(primary.effectiveUsedPercent().rounded()))% used / \(Int(primary.effectiveRemainingPercent().rounded()))% left")
             if let reset = primary.resetsAt {
                 let formatter = DateFormatter()
                 formatter.dateStyle = .short
@@ -467,7 +478,7 @@ func renderOnce(_ result: QuotaReadResult) -> String {
             }
         }
         if let secondary = snapshot.secondary {
-            lines.append("7d: \(Int(secondary.usedPercent.rounded()))% used / \(Int(secondary.remainingPercent.rounded()))% left")
+            lines.append("7d: \(Int(secondary.effectiveUsedPercent().rounded()))% used / \(Int(secondary.effectiveRemainingPercent().rounded()))% left")
         }
         if let plan = snapshot.planType {
             lines.append("Plan: \(plan)")
